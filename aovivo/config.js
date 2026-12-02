@@ -16,6 +16,7 @@ var APP_CONFIG = {
   site: 'https://milla-app.com/imobiliaria/',
   instagram: '',
   fixo: '',
+  conexoes: true,   /* 02/12/2026: a tela Conexões (o WhatsApp e o Instagram e o link de conexão, conexoes.js) */
 
   supabaseUrl: 'https://uopfqlogjzuqpabptxkb.supabase.co',   /* vazio no fonte; o publicar grava o de produção só na cópia */
   supabaseKey: 'sb_publishable_VKIdd2RNpMf3e4IEDprxJw_TOKPIHT2',

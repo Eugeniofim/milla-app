@@ -15,6 +15,11 @@
      #/imoveis    os imóveis da API do site deles (dados/imoveis.json)
      #/gestao     só quem gere: relatórios com gráficos mensais (relatorios.js)
      #/equipe     só quem gere: quem recebe o aviso e quem entra no app (aba da Gestão)
+     #/creditos   só o dono e o estúdio: os créditos da Milla (1 crédito = 1 pessoa atendida no mês), o saldo e as pessoas atendidas, sem custo nem margem (creditos.js, 24/11)
+     #/assinatura só quem gere: a mensalidade da imobiliária com o estúdio, o Pix e o "Já paguei" (assinatura.js)
+     #/ia         só o dono e o estúdio: a IA na conta da imobiliária, a chave, o uso do mês e a reserva (ia.js)
+     #/pagamento  o estúdio, o dono e a gerência: a mensalidade no cartão e o medidor da IA com recarga (pagamento.js, 27/11)
+     #/conexoes   o estúdio, o dono e a gerência: o WhatsApp e o Instagram da imobiliária e o link de conexão (conexoes.js, 02/12)
 
    Sem banco (config.js do fonte) abre a demonstração com conversas de exemplo.
    Com banco, só a conta dona da sala entra (a RLS confere de novo no banco).
@@ -31,6 +36,8 @@ const ICO = {
   inicio: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   sair: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11',
   gestao: 'M3 21h18M6 17v-5M11 17V6M16 17v-8M20 17v-3',
+  clientes: 'M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2',
+  assinatura: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
   equipe: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-1a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8',
 };
 /* as camadas (16/11/2026): o menu tem o que a equipe usa todo dia; quem gere ganha mais dois itens,
@@ -38,7 +45,10 @@ const ICO = {
    Cada coisa num lugar só. */
 const MENU = [['inicio', 'Início'], ['whats', 'WhatsApp'], ['leads', 'Leads'], ['imoveis', 'Imóveis'], ['equipe', 'Equipe'], ['gestao', 'Gestão']];
 const SO_GESTOR = ['equipe', 'gestao'];
-const TELAS = MENU.map(([id]) => id);
+/* 16/11/2026: a Sua assinatura (assinatura.js) é uma tela sem item no menu: abre pela linha embaixo do nome da
+   imobiliária (computador) ou pelo topo da Gestão (celular). O ADM do estúdio NÃO mora aqui: tem endereço próprio (adm.html). */
+/* 23/11/2026: a IA da Milla (ia.js) também é tela sem item no menu: abre pela linha embaixo da assinatura */
+const TELAS = [...MENU.map(([id]) => id), 'assinatura', 'creditos', 'ia', 'pagamento', 'conexoes'];
 const menuVisivel = () => MENU.filter(([id]) => !SO_GESTOR.includes(id) || GESTOR());
 const menuOn = (id, tela) => tela === id;
 const LEAD_ABERTO = s => !['atendido', 'perdido'].includes(s);
@@ -47,13 +57,20 @@ const LEAD_ABERTO = s => !['atendido', 'perdido'].includes(s);
 const S = { neg: '', q: '', bairro: '', leadFiltro: 'abertos', rotaAnterior: '', senhaNova: false, entrarMsg: '', primeiro: false };
 /* quem entra no app (11/11/2026): cada pessoa com o próprio e-mail; a sala diz o papel (meu_acesso) */
 const AC = { lista: [], carregou: false, erro: '', salvando: false, semTabela: false };
-const PAPEIS = [['corretor', 'Equipe', 'vê e responde conversas e leads; não mexe na Equipe'], ['dono', 'Dono', 'tudo, inclusive a Equipe e quem entra no app']];
+/* 'gerente' não é papel no banco: é a Equipe (papel corretor) com acessos.gerente = true (21/11/2026) */
+const PAPEIS = [['corretor', 'Equipe', 'vê e responde conversas e leads; não mexe na Equipe'], ['gerente', 'Gerente', 'como a Equipe, e também vê e mexe na Equipe e vê a Gestão; não mexe em quem entra no app nem na assinatura'], ['dono', 'Dono', 'tudo, inclusive a Equipe e quem entra no app']];
 const LD = { lista: [], carregou: false, buscando: false, erro: '' };
 const EQ = { lista: [], carregou: false, buscando: false, erro: '', salvando: false, cfg: { modo: 'todos', prazoMin: 10, fds: 'segura' } };
 /* rodízio por produto (10/11/2026): a vez gira em venda, locação e temporada; cada pessoa pode ter os seus */
 const EQ_PRODUTOS = [['venda', 'Venda'], ['aluguel', 'Locação'], ['temporada', 'Temporada']];
 const eqProds = x => (Array.isArray(x && x.produtos) && x.produtos.length ? x.produtos : EQ_PRODUTOS.map(p => p[0]));
 const EQ_MAX = 5;
+/* OS DIAS DE CADA UMA (27/11/2026, Ponta d'a Areia: a Angela trabalha só sexta e sábado; as outras, de segunda a sexta).
+   dias = os dias da semana em que a pessoa recebe cliente novo, 0 = domingo … 6 = sábado: a mesma conta do cofre
+   (aviso-equipe.js, diasDe/deServico). Sem o campo, todos os dias. Fora dos dias dela, é como a folga. */
+const EQ_DIAS = [[1, 'seg'], [2, 'ter'], [3, 'qua'], [4, 'qui'], [5, 'sex'], [6, 'sáb'], [0, 'dom']];
+const eqDias = x => { const l = Array.isArray(x && x.dias) ? [...new Set(x.dias.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))] : []; return l.length ? l : EQ_DIAS.map(d => d[0]); };
+const eqDiasTxt = l => l.length >= 7 ? 'todos os dias' : EQ_DIAS.filter(d => l.includes(d[0])).map(d => d[1]).join(', ');
 
 /* ---------- peças ---------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,8 +111,14 @@ const ir = h => { location.hash = h; };
 /* ---------- a porta: entra quem está na lista da sala (a RLS confere de novo no banco) ---------- */
 const REAL = () => typeof WZ_REAL === 'function' && WZ_REAL();
 const LOGADO = () => typeof isLoggedIn === 'function' && isLoggedIn();
-/* quem gere: a conta do estúdio (admin) e o dono da imobiliária. Na demonstração, a pessoa escolhida na entrada. */
-const GESTOR = () => REAL() ? (WZ.papel === 'admin' || WZ.papel === 'dono') : demoPessoa().papel === 'dono';
+/* quem gere: a conta do estúdio (admin), o dono da imobiliária e quem tem a GERÊNCIA (21/11/2026, pedido do Eugênio
+   para a Poliana: acessos.gerente). GESTOR = vê e mexe na Equipe e vê a Gestão. A assinatura e quem entra no app ficam
+   só com o dono e o estúdio (DONO). Na demonstração, a pessoa escolhida na entrada. */
+const GESTOR = () => REAL() ? (WZ.papel === 'admin' || WZ.papel === 'dono' || WZ.gere === true) : demoPessoa().papel === 'dono';
+const DONO = () => REAL() ? (WZ.papel === 'admin' || WZ.papel === 'dono') : demoPessoa().papel === 'dono';
+/* A GERENTE VÊ A CONTA (27/11/2026, Ponta d'a Areia: "habilitar para a Poliana ver"): a assinatura e a IA da Milla
+   aparecem para o dono e para quem tem a gerência. Quem entra no app e os créditos continuam só com o dono. */
+const VE_CONTA = () => DONO() || (REAL() && WZ.gere === true);
 function vEntrar() {
   return `<div class="entrar-fundo"><form class="entrar-caixa" id="entrar-form" aria-label="Entrar no app da Milla">
     <div class="entrar-marca">${SIMBOLO('grande')}<span class="olho">Atendimento da ${esc(MARCA)}</span><h1>Entrar no app da Milla</h1><div class="sm">Cada pessoa da equipe entra com o próprio e-mail e a própria senha.</div></div>
@@ -153,7 +176,7 @@ function vNaoDona() {
   return `${faixaCel()}<div class="topo"><h1>App da Milla</h1></div><div class="box"><b>Esta conta ainda não tem acesso ao app da ${esc(MARCA)}.</b><div class="sm">${authEmail() ? 'Você entrou como ' + esc(authEmail()) + '. ' : ''}Peça ao responsável da ${esc(MARCA)} para pôr este e-mail em Equipe → Quem entra no app. Depois, é só entrar de novo.</div><button type="button" class="btn btn-line btn-p" data-act="sair">Sair desta conta</button></div>`;
 }
 function vSoGestor(titulo) {
-  return `${faixaCel()}<div class="topo"><h1>${esc(titulo)}</h1></div><div class="box"><b>Só quem gere a ${esc(MARCA)} vê a ${esc(titulo)}.</b><div class="sm">Os relatórios, a equipe e quem entra no app ficam com o dono. As conversas, os leads e os imóveis estão no menu.</div></div>`;
+  return `${faixaCel()}<div class="topo"><h1>${esc(titulo)}</h1></div><div class="box"><b>Só quem gere a ${esc(MARCA)} vê a ${esc(titulo)}.</b><div class="sm">Os relatórios e a equipe ficam com o dono e com quem ele põe como gerente. As conversas, os leads e os imóveis estão no menu.</div></div>`;
 }
 /* quem é esta conta nesta sala: 'admin' (o estúdio), 'dono', 'corretor' ou nada */
 async function confereDona() {
@@ -172,6 +195,13 @@ async function confereDona() {
     if (r.ok) {
       const papel = await r.json().catch(() => null);
       WZ.papel = typeof papel === 'string' ? papel : '';
+      /* a gerência (21/11/2026): o corretor com acessos.gerente vê e mexe na Equipe e vê a Gestão. Ele continua
+         'corretor' (o cofre segue deixando responder pelo app). Sala sem a função pode_equipe = só o dono, como antes. */
+      WZ.gere = false;
+      if (WZ.papel === 'corretor') {
+        const g = await supaFetch('rpc/pode_equipe', { method: 'POST', body: '{}' }).catch(() => null);
+        WZ.gere = !!(g && g.ok && (await g.json().catch(() => false)) === true);
+      }
     } else {
       /* sala sem a lista de acesso (SQL antigo): vale só a dona, como antes */
       const c0 = await supaFetch('app_config?id=eq.1&select=owner_uid');
@@ -195,10 +225,15 @@ function contagens() {
 }
 function renderLado() {
   const r = rota(), n = contagens();
-  const quem = REAL() && LOGADO() ? (authEmail() || '') + ({ dono: ' · dono', corretor: ' · equipe' }[WZ.papel] || '') : (REAL() ? '' : demoPessoa().nome + ' · ' + demoPessoa().faz + ' · demonstração');
+  const quem = REAL() && LOGADO() ? (authEmail() || '') + (WZ.gere && WZ.papel === 'corretor' ? ' · gerente' : ({ dono: ' · dono', corretor: ' · equipe' }[WZ.papel] || '')) : (REAL() ? '' : demoPessoa().nome + ' · ' + demoPessoa().faz + ' · demonstração');
   $('lado').innerHTML = `
     <a class="marca" href="#/inicio" aria-label="Milla, início">${LOGO}</a>
     <div class="conta"><span class="conta-rot">Imobiliária</span><b>${esc(MARCA)}</b><span class="online"><i aria-hidden="true"></i>Milla atendendo · 24 h</span></div>
+    ${typeof asLinhaLado === 'function' && !(typeof pgJunta === 'function' && pgJunta()) ? asLinhaLado() : ''}
+    ${typeof crLinhaLado === 'function' ? crLinhaLado() : ''}
+    ${typeof iaLinhaLado === 'function' ? iaLinhaLado() : ''}
+    ${typeof pgLinhaLado === 'function' ? pgLinhaLado() : ''}
+    ${typeof cxLinhaLado === 'function' ? cxLinhaLado() : ''}
     <nav class="menu" aria-label="Menu">${menuVisivel().map(([id, l]) => `<a class="mi ${menuOn(id, r.tela) ? 'on' : ''} ${id === SO_GESTOR[0] ? 'mi-gestao' : ''}" href="#/${id}" ${menuOn(id, r.tela) ? 'aria-current="page"' : ''}>${svg(ICO[id])}<span>${l}</span>${n[id] ? `<span class="n">${n[id]}</span>` : ''}</a>`).join('')}</nav>
     <div class="rodape">A Milla responde 24 h pelo número da ${esc(MARCA)}. Quem responde aqui assume a conversa; a Milla volta quando você devolver.</div>
     ${SITE ? `<a class="mi site" href="${esc(SITE)}" target="_blank" rel="noopener">${svg(ICO.site)}<span>Ver o site</span></a>` : ''}
@@ -325,6 +360,15 @@ function eqDoLead(p) {
   if ((e.falhou || []).length) return { sc: 'warn', t: 'O aviso não saiu: ' + (e.falhou[0].porque || 'erro') };
   return null;
 }
+/* FOLGA (18/11/2026, Ponta d'a Areia: "quando uma corretora estiver de folga, como fazemos para não ir cliente para ela?").
+   De folga = ativo: false na linha dela (itens · equipe_wa). O cofre (aviso-equipe.js, equipeDe) já pula quem tem
+   ativo false: ela não entra na vez do rodízio nem no "todos de uma vez". Ela continua na lista, com os produtos dela;
+   um toque em "Voltou da folga" devolve. Toda gravação da pessoa passa por eqDados, para a folga não sumir quando se
+   mexe nos produtos. */
+const eqDados = (x, muda) => { const y = Object.assign({}, x, muda || {});
+  return { nome: y.nome, numero: y.numero, ...(y.produtos ? { produtos: y.produtos } : {}), ...(Array.isArray(y.dias) && y.dias.length && y.dias.length < 7 ? { dias: y.dias } : {}),
+    ...(y.folga ? { ativo: false, folgaDesde: y.folgaDesde || new Date().toISOString() } : {}) }; };
+const eqDiaFolga = x => { const d = x.folgaDesde ? new Date(x.folgaDesde) : null; return d && !isNaN(d) ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''; };
 const eqNum = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d.length >= 12 && d.length <= 15 ? d : ''; };
 async function eqCarregar() {
   if (!REAL()) { if (!EQ.carregou) { EQ.lista = DEMO_EQUIPE.map(x => Object.assign({}, x, { produtos: x.produtos.slice() })); EQ.cfg = { modo: 'rodizio', prazoMin: 10, fds: 'segura' }; } EQ.carregou = true; return; }
@@ -335,11 +379,15 @@ async function eqCarregar() {
     const r = await supaFetch('itens?colecao=eq.equipe_wa&apagado=eq.false&select=id,dados&order=atualizado_em.asc&limit=20');
     if (r.status === 401) { authSave(null); throw new Error('sessao'); }
     if (!r.ok) throw new Error('banco ' + r.status);
-    EQ.lista = (await r.json()).map(x => ({ nome: (x.dados && x.dados.nome) || 'Equipe', numero: (x.dados && x.dados.numero) || x.id, ...(x.dados && Array.isArray(x.dados.produtos) ? { produtos: x.dados.produtos } : {}) }));
+    EQ.lista = (await r.json()).map(x => ({ nome: (x.dados && x.dados.nome) || 'Equipe', numero: (x.dados && x.dados.numero) || x.id, ...(x.dados && Array.isArray(x.dados.produtos) ? { produtos: x.dados.produtos } : {}),
+      ...(x.dados && Array.isArray(x.dados.dias) && x.dados.dias.length ? { dias: x.dados.dias } : {}),
+      ...(x.dados && x.dados.ativo === false ? { folga: true, folgaDesde: x.dados.folgaDesde || '' } : {}) }));
     try {
       const c = await supaFetch('itens?colecao=eq.equipe_cfg&id=eq.cfg&apagado=eq.false&select=dados');
       const l = c.ok ? await c.json() : [];
-      if (l[0] && l[0].dados) EQ.cfg = { modo: l[0].dados.modo === 'rodizio' ? 'rodizio' : 'todos', prazoMin: +l[0].dados.prazoMin || 10, fds: l[0].dados.fds === 'igual' ? 'igual' : 'segura' };
+      /* EQ.cfgResto (19/11/2026): o que a tela não mostra (repasse: false = fila estrita; acompanhar = nenhum lead parado)
+         precisa voltar intacto quando o dono muda o modo ou o prazo; antes, gravar aqui apagava os dois */
+      if (l[0] && l[0].dados) { EQ.cfgResto = Object.assign({}, l[0].dados); EQ.cfg = { modo: l[0].dados.modo === 'rodizio' ? 'rodizio' : 'todos', prazoMin: +l[0].dados.prazoMin || 10, fds: l[0].dados.fds === 'igual' ? 'igual' : 'segura' }; }
     } catch (x) { /* sem a configuração: avisa todos, como antes */ }
     EQ.erro = ''; EQ.carregou = true;
   } catch (e) { EQ.erro = 'Não consegui ler a equipe agora. Tente de novo em alguns segundos.'; }
@@ -355,7 +403,10 @@ async function acCarregar() {
   if (!LOGADO()) return;
   try {
     await authEnsure();
-    const r = await supaFetch('acessos?select=email,nome,papel&order=criado_em.asc&limit=50');
+    let r = await supaFetch('acessos?select=email,nome,papel,gerente&order=criado_em.asc&limit=50');
+    AC.temGerente = r.status !== 400;
+    /* sala sem a coluna da gerência (antes do SQL de 21/11/2026): a lista de sempre */
+    if (r.status === 400) r = await supaFetch('acessos?select=email,nome,papel&order=criado_em.asc&limit=50');
     if (r.status === 404) { AC.semTabela = true; AC.carregou = true; return; }
     if (!r.ok) throw new Error('banco ' + r.status);
     AC.lista = await r.json(); AC.erro = ''; AC.semTabela = false; AC.carregou = true;
@@ -372,11 +423,13 @@ function acWhats(x) {
 }
 function vAcessos() {
   if (AC.semTabela) return `<div class="box ac-box"><div class="sm">A lista de acesso ainda não foi ligada nesta conta. Fale com o studio Ti Artes.</div></div>`;
-  const papel = v => (PAPEIS.find(p => p[0] === v) || PAPEIS[0])[1];
+  const papel = x => (PAPEIS.find(p => p[0] === (x.papel === 'corretor' && x.gerente ? 'gerente' : x.papel)) || PAPEIS[0])[1];
+  const gere = x => AC.temGerente && REAL() && x.papel === 'corretor'
+    ? `<button type="button" class="btn btn-line btn-p" data-act="ac-gerente" data-e="${esc(x.email)}" aria-pressed="${x.gerente ? 'true' : 'false'}">${x.gerente ? 'Tirar a gerência' : 'Dar a gerência'}</button>` : '';
   const linha = x => {
     const wa = acWhats(x);
-    return `<div class="lead eq-linha">${av(x.nome || x.email)}<span class="lt"><b>${esc(x.nome || x.email)}</b><span class="sm">${esc(x.email)} · ${esc(papel(x.papel))}</span></span>
-    <span class="lr ac-acoes">${wa ? `<a class="btn btn-line btn-p" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(acConvite(x))}" target="_blank" rel="noopener">Mandar o convite</a>` : ''}<button type="button" class="btn btn-line btn-p" data-act="ac-copiar" data-e="${esc(x.email)}">Copiar o convite</button><button type="button" class="btn btn-line btn-p" data-act="ac-tirar" data-e="${esc(x.email)}" aria-label="Tirar o acesso de ${esc(x.nome || x.email)}">Tirar</button></span></div>`;
+    return `<div class="lead eq-linha">${av(x.nome || x.email)}<span class="lt"><b>${esc(x.nome || x.email)}</b><span class="sm">${esc(x.email)} · ${esc(papel(x))}</span></span>
+    <span class="lr ac-acoes">${gere(x)}${wa ? `<a class="btn btn-line btn-p" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(acConvite(x))}" target="_blank" rel="noopener">Mandar o convite</a>` : ''}<button type="button" class="btn btn-line btn-p" data-act="ac-copiar" data-e="${esc(x.email)}">Copiar o convite</button><button type="button" class="btn btn-line btn-p" data-act="ac-tirar" data-e="${esc(x.email)}" aria-label="Tirar o acesso de ${esc(x.nome || x.email)}">Tirar</button></span></div>`;
   };
   return `<div class="box ac-box">
       <div class="sm">Cada pessoa entra com o próprio e-mail e cria a própria senha em "Primeiro acesso", na tela de entrar. Ninguém passa senha para ninguém. ${REAL() ? '' : 'Demonstração: a lista não é gravada.'}</div>
@@ -394,8 +447,11 @@ function vEquipe() {
   const cheia = EQ.lista.length >= EQ_MAX;
   const rz = EQ.cfg.modo === 'rodizio';
   const prods = x => `<span class="eq-prods" role="group" aria-label="O que ${esc(x.nome)} atende">${EQ_PRODUTOS.map(([v, t]) => `<button type="button" class="chip ${eqProds(x).includes(v) ? 'on' : ''}" data-act="eq-prod" data-n="${esc(x.numero)}" data-p="${v}" aria-pressed="${eqProds(x).includes(v)}">${t}</button>`).join('')}</span>`;
-  const linha = x => `<div class="lead eq-linha">${av(x.nome)}<span class="lt"><b>${esc(x.nome)}</b><span class="sm">${esc(typeof wzNum === 'function' ? wzNum(x.numero) : x.numero)}</span>${rz ? prods(x) : ''}</span>
-    <span class="lr"><button type="button" class="btn btn-line btn-p" data-act="eq-tirar" data-n="${esc(x.numero)}" aria-label="Tirar ${esc(x.nome)} da lista">Tirar</button></span></div>`;
+  const folga = x => x.folga ? `<span class="sm eq-folga">De folga${eqDiaFolga(x) ? ' desde ' + eqDiaFolga(x) : ''}: não recebe cliente novo</span>` : '';
+  const dias = x => `<span class="eq-dias" role="group" aria-label="Dias em que ${esc(x.nome)} recebe cliente novo"><span class="sm">Dias</span>${EQ_DIAS.map(([d, t]) => `<button type="button" class="chip ${eqDias(x).includes(d) ? 'on' : ''}" data-act="eq-dia" data-n="${esc(x.numero)}" data-d="${d}" aria-pressed="${eqDias(x).includes(d)}">${t}</button>`).join('')}</span>`;
+  const linha = x => `<div class="lead eq-linha ${x.folga ? 'eq-de-folga' : ''}">${av(x.nome)}<span class="lt"><b>${esc(x.nome)}</b><span class="sm">${esc(typeof wzNum === 'function' ? wzNum(x.numero) : x.numero)}</span>${folga(x)}${rz ? prods(x) : ''}${dias(x)}</span>
+    <span class="lr eq-acoes"><button type="button" class="btn btn-line btn-p eq-folga-btn ${x.folga ? 'on' : ''}" data-act="eq-folga" data-n="${esc(x.numero)}" aria-pressed="${x.folga ? 'true' : 'false'}" aria-label="${x.folga ? esc(x.nome) + ' voltou da folga' : 'Pôr ' + esc(x.nome) + ' de folga'}">${x.folga ? 'Voltou da folga' : 'De folga'}</button><button type="button" class="btn btn-line btn-p" data-act="eq-tirar" data-n="${esc(x.numero)}" aria-label="Tirar ${esc(x.nome)} da lista">Tirar</button></span></div>`;
+  const todasFolga = EQ.carregou && EQ.lista.length > 0 && EQ.lista.every(x => x.folga);
   return `${faixaCel()}<div class="topo"><div><h1>Equipe <small>· quem recebe os avisos e quem entra no app</small></h1>${REAL() ? '' : '<div class="sm" style="margin-top:4px">Demonstração: a lista não é gravada.</div>'}</div></div>
     <h2 class="ac-tit">Quem recebe o aviso de cada pedido</h2>
     <div class="box eq-modo-box">
@@ -410,8 +466,11 @@ function vEquipe() {
       <div>Quando a Milla anota um pedido (visita, reserva, proposta), ${rz ? 'a pessoa da vez' : 'cada pessoa desta lista'} recebe no WhatsApp dela, saindo do número da Milla, o pedido com 3 botões:</div>
       <div class="eq-botoes"><span><b>Confirmar</b> o cliente recebe a confirmação na hora.</span><span><b>Outro horário</b> a Milla pede outros dias ao cliente.</span><span><b>Eu assumo</b> a Milla fica quieta na conversa e você recebe o link para falar com o cliente.</span></div>
       <div class="sm">Vale o primeiro toque: quem tocar depois fica sabendo quem já respondeu. Até ${EQ_MAX} pessoas.</div>
+      <div class="sm">Folga: toque em <b>De folga</b> no nome da pessoa e ela não recebe cliente novo${rz ? ' (a vez passa para a próxima pessoa)' : ''}. Na volta, toque em <b>Voltou da folga</b>.</div>
+      <div class="sm">Dias: marque os dias em que cada pessoa recebe cliente novo. Fora dos dias dela, é como a folga. Num dia sem ninguém marcado, recebe quem trabalha no dia seguinte.</div>
     </div>
     ${EQ.erro ? `<div class="wz-aviso sm">${esc(EQ.erro)}</div>` : ''}
+    ${todasFolga ? '<div class="wz-aviso sm">Toda a equipe está de folga: os pedidos ficam só aqui no painel, em Leads, sem aviso no WhatsApp.</div>' : ''}
     <div class="lead-lista">${!EQ.carregou ? '<div class="sm">Carregando a equipe…</div>' : (EQ.lista.map(linha).join('') || '<div class="box sm">Ninguém na lista ainda: os pedidos só aparecem aqui no painel, em Leads.</div>')}</div>
     ${cheia ? '' : `<form class="box eq-form" id="eq-form" aria-label="Pôr alguém na equipe">
       <label class="sm b" for="eq-nome">Nome</label><input id="eq-nome" class="inp" maxlength="40" placeholder="Ex.: Ana" autocomplete="off" required>
@@ -419,14 +478,14 @@ function vEquipe() {
       <button type="submit" class="btn btn-navy" ${EQ.salvando ? 'disabled' : ''}>Pôr na equipe</button>
     </form>`}
     <h2 class="ac-tit">Quem entra no app</h2>
-    ${vAcessos()}
+    ${DONO() ? vAcessos() : '<div class="box ac-box"><div class="sm">Quem entra no app fica com o dono. Para dar ou tirar o acesso de alguém ao app, fale com ele.</div></div>'}
     <div class="sm eq-nota">A Meta aprova a mensagem de aviso uma vez só, em minutos até 1 dia. Enquanto isso, o aviso só chega para quem mandou qualquer mensagem ao número da Milla nas últimas 24 h. Quem escreve ao número da Milla é atendido como cliente: é assim que dá para testar sozinho, pedindo uma visita.</div>`;
 }
 async function eqGravaCfg() {
   if (!REAL()) return true;
   try {
     await authEnsure();
-    const r = await supaFetch('itens?on_conflict=colecao,id', { method: 'POST', body: JSON.stringify({ colecao: 'equipe_cfg', id: 'cfg', dados: { modo: EQ.cfg.modo, prazoMin: EQ.cfg.prazoMin, fds: EQ.cfg.fds }, apagado: false }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    const r = await supaFetch('itens?on_conflict=colecao,id', { method: 'POST', body: JSON.stringify({ colecao: 'equipe_cfg', id: 'cfg', dados: Object.assign({}, EQ.cfgResto || {}, { modo: EQ.cfg.modo, prazoMin: EQ.cfg.prazoMin, fds: EQ.cfg.fds }), apagado: false }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
     return r.ok;
   } catch (e) { return false; }
 }
@@ -476,15 +535,35 @@ document.addEventListener('click', async e => {
     const atual = eqProds(x), p = el.dataset.p, novo = atual.includes(p) ? atual.filter(y => y !== p) : [...atual, p];
     if (!novo.length) { toast('Cada pessoa precisa atender pelo menos um produto.'); return; }
     const antes = x.produtos; x.produtos = EQ_PRODUTOS.map(y => y[0]).filter(y => novo.includes(y));
-    const ok = await eqGrava(x.numero, { nome: x.nome, numero: x.numero, produtos: x.produtos }, false);
+    const ok = await eqGrava(x.numero, eqDados(x), false);
     if (!ok) x.produtos = antes;
     toast(ok ? x.nome + ' atende: ' + x.produtos.map(y => (EQ_PRODUTOS.find(z => z[0] === y) || [, y])[1].toLowerCase()).join(', ') + '.' : 'Não gravou. Tente de novo.'); render(); return;
+  }
+  if (a === 'eq-dia') {
+    const x = EQ.lista.find(y => y.numero === el.dataset.n); if (!x) return;
+    const d = Number(el.dataset.d), atual = eqDias(x), novo = atual.includes(d) ? atual.filter(y => y !== d) : [...atual, d];
+    if (!novo.length) { toast('Cada pessoa precisa de pelo menos um dia.'); return; }
+    const antes = x.dias; x.dias = novo.length >= 7 ? undefined : EQ_DIAS.map(y => y[0]).filter(y => novo.includes(y));
+    el.disabled = true;
+    const ok = await eqGrava(x.numero, eqDados(x), false);
+    if (!ok) x.dias = antes;
+    toast(ok ? x.nome + ' recebe cliente novo: ' + eqDiasTxt(eqDias(x)) + '.' : 'Não gravou. Tente de novo.'); render(); return;
+  }
+  if (a === 'eq-folga') {
+    const x = EQ.lista.find(y => y.numero === el.dataset.n); if (!x) return;
+    const vai = !x.folga, desde = vai ? new Date().toISOString() : '';
+    el.disabled = true;
+    const ok = await eqGrava(x.numero, eqDados(x, { folga: vai, folgaDesde: desde }), false);
+    if (ok) { x.folga = vai; x.folgaDesde = desde; }
+    const rz = EQ.cfg.modo === 'rodizio';
+    toast(!ok ? 'Não gravou. Tente de novo.' : vai ? x.nome + ' está de folga: não recebe cliente novo' + (rz ? '; a vez passa para a próxima pessoa.' : '.') : x.nome + ' voltou da folga' + (rz ? ' e entra de novo no rodízio.' : ' e volta a receber os avisos.'));
+    render(); return;
   }
   if (a === 'eq-tirar') {
     const x = EQ.lista.find(y => y.numero === el.dataset.n); if (!x) return;
     if (!confirm('Tirar ' + x.nome + ' da equipe? Esse número deixa de receber o aviso dos pedidos.')) return;
     el.disabled = true;
-    const ok = await eqGrava(x.numero, { nome: x.nome, numero: x.numero, ...(x.produtos ? { produtos: x.produtos } : {}) }, true);
+    const ok = await eqGrava(x.numero, eqDados(x), true);
     if (ok) EQ.lista = EQ.lista.filter(y => y !== x);
     toast(ok ? x.nome + ' saiu da equipe.' : 'Não gravou. Tente de novo.'); render(); return;
   }
@@ -497,6 +576,16 @@ document.addEventListener('click', async e => {
     catch (e) { window.prompt('Copie o convite:', t); }
     return;
   }
+  if (a === 'ac-gerente') {
+    const x = AC.lista.find(y => y.email === el.dataset.e); if (!x || !DONO()) return;
+    const vira = !x.gerente;
+    if (!confirm(vira ? (x.nome || x.email) + ' passa a ver e mexer na Equipe e a ver a Gestão. Quem entra no app e a assinatura continuam só com o dono. Dar a gerência?' : 'Tirar a gerência de ' + (x.nome || x.email) + '? Ela continua entrando no app, sem a Equipe e a Gestão.')) return;
+    el.disabled = true;
+    let ok = false;
+    try { await authEnsure(); const r = await supaFetch('acessos?email=eq.' + encodeURIComponent(x.email), { method: 'PATCH', body: JSON.stringify({ gerente: vira }), headers: { Prefer: 'return=minimal' } }); ok = r.ok; } catch (e) { ok = false; }
+    if (ok) x.gerente = vira;
+    toast(ok ? (vira ? (x.nome || x.email) + ' agora é gerente: na próxima vez que abrir o app, vê a Equipe e a Gestão.' : (x.nome || x.email) + ' não é mais gerente.') : 'Não gravou. Tente de novo.'); render(); return;
+  }
   if (a === 'ac-tirar') {
     const x = AC.lista.find(y => y.email === el.dataset.e); if (!x) return;
     if (!confirm('Tirar o acesso de ' + (x.nome || x.email) + '? Essa pessoa deixa de entrar no app na hora.')) return;
@@ -508,7 +597,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'demo-entrar') { const id = DEMO_PESSOAS.some(x => x.id === v) ? v : 'carla'; demoPessoa.mem = id; try { localStorage.setItem(DEMO_QUEM, id); localStorage.setItem(DEMO_CHAVE, '1'); } catch (x) {} S.rotaAnterior = ''; location.hash = '#/inicio'; render(); return; }
   if (a === 'demo-sair') { demoPessoa.mem = ''; try { localStorage.removeItem(DEMO_QUEM); localStorage.removeItem(DEMO_CHAVE); } catch (x) {} render(); return; }
-  if (a === 'sair') { await authSignOut(); WZ.dona = null; WZ.papel = ''; AC.carregou = false; AC.lista = []; EQ.carregou = false; WZ.lista = []; WZ.carregou = false; LD.lista = []; LD.carregou = false; S.entrarMsg = ''; render(); return; }
+  if (a === 'sair') { await authSignOut(); WZ.dona = null; WZ.papel = ''; WZ.gere = false; if (typeof AS !== 'undefined') Object.assign(AS, { dados: null, carregou: false, semFuncao: false, erro: '' }); if (typeof CR !== 'undefined') Object.assign(CR, { dados: null, carregou: false, semFuncao: false, erro: '' }); if (typeof IA !== 'undefined') Object.assign(IA, { dados: null, carregou: false, erro: '', colando: false, msg: '', msgCor: '' }); if (typeof CX !== 'undefined') Object.assign(CX, { dados: null, carregou: false, buscando: false, erro: '', gerando: '', links: {}, msg: '', msgCor: '' }); if (typeof PG !== 'undefined') Object.assign(PG, { dados: null, carregou: false, buscando: false, erro: '', proibido: false, confirmando: false, indo: false, salvando: false, msg: '', msgCor: '', msgFica: false }); AC.carregou = false; AC.lista = []; EQ.carregou = false; WZ.lista = []; WZ.carregou = false; LD.lista = []; LD.carregou = false; S.entrarMsg = ''; render(); return; }
   if (a === 'esqueci') {
     const email = ($('e-mail') && $('e-mail').value.trim()) || '';
     if (!email) { $('entrar-msg').textContent = 'Escreva o seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
@@ -566,14 +655,15 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'ac-form') {
     e.preventDefault();
     const nome = $('ac-nome').value.trim().slice(0, 40), email = acMail($('ac-mail').value), papel = $('ac-papel').value === 'dono' ? 'dono' : 'corretor';
+    const gerente = $('ac-papel').value === 'gerente' && !!AC.temGerente;
     if (!nome) { toast('Escreva o nome.'); return; }
     if (!acOk(email)) { toast('Confira o e-mail: nome@email.com'); $('ac-mail').focus(); return; }
     if (AC.lista.some(x => x.email === email)) { toast('Esse e-mail já entra no app.'); return; }
     AC.salvando = true;
     let ok = true;
-    if (REAL()) { try { await authEnsure(); const r = await supaFetch('acessos', { method: 'POST', body: JSON.stringify({ email, nome, papel }), headers: { Prefer: 'return=minimal' } }); ok = r.ok; } catch (x) { ok = false; } }
+    if (REAL()) { try { await authEnsure(); const r = await supaFetch('acessos', { method: 'POST', body: JSON.stringify(gerente ? { email, nome, papel, gerente } : { email, nome, papel }), headers: { Prefer: 'return=minimal' } }); ok = r.ok; } catch (x) { ok = false; } }
     AC.salvando = false;
-    if (ok) AC.lista.push({ email, nome, papel });
+    if (ok) AC.lista.push({ email, nome, papel, gerente });
     toast(ok ? nome + ' pode entrar. Mande o convite: a pessoa cria a própria senha em "Primeiro acesso".' : 'Não gravou. Tente de novo.'); render(); return;
   }
   if (e.target.id === 'primeiro-form') {
@@ -608,7 +698,7 @@ document.addEventListener('submit', async e => {
 /* ---------- render ---------- */
 function render() {
   const real = REAL(), logado = LOGADO();
-  const porta = S.senhaNova ? vSenhaNova() : (real && !logado ? (S.primeiro ? vPrimeiro() : vEntrar()) : (!real && !demoDentro() ? vEntrarDemo() : ''));
+  const porta = S.senhaNova ? vSenhaNova() : (real && !logado ? (S.primeiro ? vPrimeiro() : vEntrar()) : (!real && typeof testePorta === 'function' && testePorta() ? testePorta() : (!real && !demoDentro() ? vEntrarDemo() : '')));
   document.body.classList.toggle('entrar', !!porta);
   if (porta) { $('meio').innerHTML = porta; $('lado').innerHTML = ''; $('barra-cel').innerHTML = ''; document.title = 'Milla · ' + MARCA + ' · entrar'; return; }
   if (real && WZ.dona === null) { confereDona(); $('meio').innerHTML = '<div class="sm" style="padding:24px">Conferindo a conta…</div>'; renderLado(); return; }
@@ -618,9 +708,26 @@ function render() {
     S.rotaAnterior = chave; window.scrollTo(0, 0);
     if (r.tela === 'leads') ldCarregar().then(() => { if (rota().tela === 'leads') render(); });
     if (r.tela === 'inicio') inCarregar().then(() => { if (rota().tela === 'inicio') render(); });
-    if (r.tela === 'equipe' && GESTOR()) Promise.all([eqCarregar(), acCarregar()]).then(() => { if (rota().tela === 'equipe') render(); });
+    if (r.tela === 'equipe' && GESTOR()) Promise.all([eqCarregar(), DONO() ? acCarregar() : null]).then(() => { if (rota().tela === 'equipe') render(); });
     if (r.tela === 'gestao' && GESTOR()) ldCarregar().then(() => { if (rota().tela === 'gestao') render(); });
+    if (r.tela === 'assinatura' && VE_CONTA()) asCarregar(true).then(() => { if (rota().tela === 'assinatura') render(); });
+    if (r.tela === 'creditos' && DONO()) crCarregar(true).then(() => { if (rota().tela === 'creditos') render(); });
+    if (r.tela === 'ia' && VE_CONTA() && typeof iaCarregar === 'function') iaCarregar(true).then(() => { if (rota().tela === 'ia') render(); });
+    /* 27/11: plano e pagamento (pagamento.js): lê de novo ao entrar; na volta do Stripe (#/pagamento/s-…) confirma uma vez */
+    if (r.tela === 'pagamento' && typeof pgEntrou === 'function') pgEntrou(r.param).then(() => { if (rota().tela === 'pagamento') render(); });
+    /* 02/12: as conexões (conexoes.js): lê de novo ao entrar */
+    if (r.tela === 'conexoes' && typeof cxCarregar === 'function') cxCarregar(true).then(() => { if (rota().tela === 'conexoes') render(); });
   }
+  /* a linha da assinatura no menu: carrega uma vez para o dono (a gerência não vê a assinatura) */
+  if (VE_CONTA() && !AS.carregou && !AS.buscando && !(real && WZ.dona !== true)) asCarregar().then(render);
+  /* 20/11: os créditos do mês (creditos.js), para o botão no menu e o cartão do Início: só o dono (21/11: a gerência não vê) */
+  if (DONO() && !CR.carregou && !CR.buscando && !(real && WZ.dona !== true)) crCarregar().then(render);
+  /* 23/11: a IA da Milla (ia.js), para a linha no menu e o aviso do Início: só o dono e o estúdio, e só com `ia: true` no config */
+  if (typeof IA !== 'undefined' && VE_CONTA() && IA_LIGADO() && !IA.carregou && !IA.buscando && !(real && WZ.dona !== true)) iaCarregar().then(render);
+  /* 27/11: plano e pagamento (pagamento.js), para a linha no menu e o medidor do Início: o estúdio, o dono e a gerência, com `pagamento: true` */
+  if (typeof PG !== 'undefined' && PG_PODE() && !PG.carregou && !PG.buscando && !PG.confirmando && !(real && WZ.dona !== true)) pgCarregar().then(render);
+  /* 02/12: as conexões (conexoes.js), para a linha no menu: o estúdio, o dono e a gerência, com `conexoes: true` */
+  if (typeof CX !== 'undefined' && CX_VE() && !CX.carregou && !CX.buscando && !(real && WZ.dona !== true)) cxCarregar().then(render);
   let html;
   if (real && WZ.dona === false) html = vNaoDona();
   else if (r.tela === 'inicio') html = vInicio();
@@ -628,14 +735,25 @@ function render() {
   else if (r.tela === 'imoveis') html = vImoveis();
   else if (r.tela === 'equipe') html = GESTOR() ? vEquipe() : vSoGestor('Equipe');
   else if (r.tela === 'gestao') html = GESTOR() ? vRelatorios() : vSoGestor('Gestão');
+  else if (r.tela === 'assinatura') html = vAssinatura();
+  else if (r.tela === 'creditos') html = vCreditos();
+  else if (r.tela === 'ia') html = typeof vIa === 'function' ? vIa() : vSoGestor('IA da Milla');
+  else if (r.tela === 'pagamento') html = typeof vPagamento === 'function' ? vPagamento() : vSoGestor('Plano e pagamento');
+  else if (r.tela === 'conexoes') html = typeof vConexoes === 'function' ? vConexoes() : vSoGestor('Conexões');
   else html = vWhats(r.param);
+  /* o que entra logo abaixo da faixa do celular: o aviso da mensalidade no Início e a linha da assinatura na Gestão */
+  const cel = r.tela === 'gestao' && VE_CONTA() ? (typeof pgJunta === 'function' && pgJunta() ? '' : asLinhaCel()) + (typeof iaLinhaCel === 'function' ? iaLinhaCel() : '') + (typeof pgLinhaCel === 'function' ? pgLinhaCel() : '') + (typeof cxLinhaCel === 'function' ? cxLinhaCel() : '') : '';
+  const extra = !(real && WZ.dona === false) ? (r.tela === 'inicio' ? (typeof pgNoCartao === 'function' && pgNoCartao() ? '' : asFaixa()) + (typeof iaFaixa === 'function' ? iaFaixa() : '') + crCartao() + (typeof pgCartao === 'function' ? pgCartao() : '') : cel ? '<div class="so-cel as-cel-wrap">' + cel + '</div>' : '') : '';
+  if (extra) { const fx = faixaCel(); html = html.includes(fx) ? html.replace(fx, fx + extra) : extra + html; }
   $('meio').innerHTML = html;
+  if (r.tela === 'assinatura') asPinta();
   if (r.tela === 'gestao' && GESTOR() && typeof rlAnima === 'function') rlAnima();
   renderLado();
+  if (typeof testeDepoisDoRender === 'function') testeDepoisDoRender();
   document.body.classList.toggle('tela-whats', r.tela === 'whats');
   document.body.classList.toggle('tela-inicio', r.tela === 'inicio');
   if (r.tela === 'whats' && !(real && WZ.dona === false)) wzLiga();
-  document.title = 'Milla · ' + MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads', imoveis: 'Imóveis', gestao: 'Gestão', equipe: 'Equipe' }[r.tela]);
+  document.title = 'Milla · ' + MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads', imoveis: 'Imóveis', gestao: 'Gestão', equipe: 'Equipe', assinatura: 'Sua assinatura', creditos: 'Créditos', ia: 'IA da Milla', pagamento: 'Plano e pagamento' }[r.tela]);
 }
 window.addEventListener('hashchange', render);
 
@@ -646,6 +764,7 @@ window.addEventListener('hashchange', render);
   if (volta && volta.tipo === 'signup') setTimeout(() => toast('E-mail confirmado: bem-vinda ao app da Milla.'), 400);
   if (volta && volta.erro) S.entrarMsg = 'O link do e-mail não valeu (' + volta.erro + '). Peça outro em "Esqueci a senha".';
   if (!REAL()) { WZ_EXEMPLO = WZ_EXEMPLO || wzDemo(); LD.lista = WZ_EXEMPLO.ped; LD.carregou = true; }
+  if (typeof testeInicio === 'function') testeInicio();   /* teste ao vivo: só na cópia milla/testar */
   render();
   carregarCatalogo('2026-11-16').then(() => render());
 })();

@@ -448,6 +448,15 @@ body.entrar .meio { padding: 0; }
 .eq-modo-box .wz-st { display: inline-block; width: auto; min-height: 30px; margin: 0 4px; }
 .eq-prods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .eq-prods .chip { padding: 6px 11px; font-size: 13px; }
+.eq-dias { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.eq-dias > .sm { margin-right: 2px; }
+.eq-dias .chip { padding: 5px 9px; font-size: 12.5px; }
+/* folga (18/11/2026): a pessoa fica na lista, apagada, com o aviso em âmbar */
+.lead .lr.eq-acoes { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+.eq-folga { color: var(--ambar); font-weight: 600; }
+.eq-de-folga .av, .eq-de-folga .lt > b, .eq-de-folga .eq-prods, .eq-de-folga .eq-dias { opacity: .55; }
+.eq-folga-btn.on { background: var(--ambar); color: var(--noite); box-shadow: none; }
+@media (max-width: 760px) { .lead .lr.eq-acoes { justify-content: flex-start; } }
 
 /* ---------- GESTÃO · RELATÓRIOS (16/11/2026) ----------
    Cores dos produtos em ordem fixa (venda, locação, temporada, captação), validadas no fundo
@@ -701,3 +710,385 @@ body.entrar .meio { padding: 0; }
   .rl-cel { min-height: 26px; font-size: 10px; border-radius: 5px; }
   .rl-h-hora { font-size: 9.5px; }
 }
+
+/* =====================================================
+   SUA ASSINATURA (assinatura.js) e o ADM da Milla (adm.js) · 16/11/2026
+   Cor da situação: verde em dia, âmbar vence logo/hoje, vermelho em aberto, azul carência ou "avisou".
+   ===================================================== */
+.as-verde { --sc: var(--verde); --sc-s: var(--verde-suave); }
+.as-ambar { --sc: var(--ambar); --sc-s: var(--ambar-suave); }
+.as-verm { --sc: var(--vermelho); --sc-s: var(--vermelho-suave); }
+.as-azul { --sc: var(--azul); --sc-s: var(--azul-suave); }
+.as-cinza { --sc: var(--dim); --sc-s: var(--sup3); }
+.as-rot { font: 500 10.5px/1.3 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--sc, var(--fraco)); }
+/* a linha embaixo do nome da imobiliária */
+.as-lado { margin: -6px 2px 14px; padding: 11px 14px 11px; border-radius: var(--canto-p); background: var(--sc-s); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 38%, transparent); display: flex; flex-direction: column; gap: 2px; color: var(--texto); transition: background .18s var(--ease); }
+.as-lado:hover, .as-lado.on { color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--sc); }
+.as-lado b { font-size: 14px; line-height: 1.3; }
+.as-lado small { font-size: 12px; color: var(--dim); }
+.so-cel { display: none !important; }
+.as-cel { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 15px; border-radius: var(--canto-p); background: var(--sc-s); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 38%, transparent); color: var(--texto); }
+.as-cel > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.as-cel b { font-size: 14.5px; }
+/* a faixa do Início */
+.as-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 18px; border-radius: var(--canto); background: var(--sc-s); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sc) 50%, transparent); color: var(--texto); }
+.as-faixa:hover { color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--sc); }
+.as-faixa b { font-size: 15.5px; }
+.as-faixa .btn { grid-row: span 2; grid-column: 2; }
+/* a tela */
+.as-tela { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; }
+.as-cartao, .as-pagar { background: var(--sup); border: 1px solid var(--linha); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.as-pagar h2 { margin: 0; font: 700 19px/1.2 var(--f-titulo); letter-spacing: -.01em; }
+.as-pill { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; width: fit-content; max-width: 100%; padding: 6px 12px; border-radius: 14px; background: var(--sc-s); color: var(--sc); font-size: 13px; font-weight: 700; }
+.as-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.as-pill small { font-weight: 600; opacity: .8; }
+.as-valor { font: 700 44px/1 var(--f-titulo); letter-spacing: -.04em; }
+.as-valor small { font: 500 15px var(--f-texto); color: var(--dim); margin-left: 8px; letter-spacing: 0; }
+.as-linhas { margin: 0; border-radius: 14px; background: var(--sup2); border: 1px solid var(--linha); }
+.as-linhas div { display: flex; justify-content: space-between; gap: 14px; padding: 11px 14px; }
+.as-linhas div + div { border-top: 1px solid var(--linha); }
+.as-linhas dt { color: var(--dim); }
+.as-linhas dd { margin: 0; font-weight: 600; text-align: right; }
+.as-meses { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-mes { appearance: none; font: inherit; min-width: 50px; min-height: 42px; padding: 5px 8px; border-radius: 10px; border: 1px dashed var(--linha2); background: transparent; color: var(--fraco); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+button.as-mes { cursor: pointer; }
+.as-mes small { font-size: 10px; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .85; }
+.as-mes.ok { border-style: solid; border-color: color-mix(in srgb, var(--verde) 45%, transparent); background: var(--verde-suave); color: var(--verde); }
+.as-mes.atr { border-style: solid; border-color: color-mix(in srgb, var(--vermelho) 50%, transparent); background: var(--vermelho-suave); color: var(--vermelho); }
+.as-mes.prox { border-style: solid; border-color: var(--ambar-borda); background: var(--ambar-suave); color: var(--ambar); }
+.as-mes.avisado { border-style: solid; border-color: var(--azul-borda); background: var(--azul-suave); color: var(--azul); }
+.as-pix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.as-qr { background: #fff; border-radius: 14px; padding: 6px; line-height: 0; min-width: 160px; min-height: 160px; }
+.as-qr canvas { width: 180px; height: 180px; image-rendering: pixelated; border-radius: 8px; }
+.as-pix-tx { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.as-cod { font: 400 11.5px/1.45 var(--f-mono); resize: none; word-break: break-all; }
+.as-ja { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 4px; border-top: 1px solid var(--linha); padding-top: 14px; }
+/* o item do ADM no menu: depois de um traço, com a marca de que é só do estúdio */
+.mi-adm { margin-top: 10px; }
+.mi-adm::after { content: "ADM"; position: static; margin-left: auto; font: 500 10px/1 var(--f-mono); letter-spacing: .12em; color: var(--ambar); padding: 4px 6px; border-radius: 6px; background: var(--ambar-suave); }
+.mi-adm::before { content: ""; position: absolute; left: 12px; right: 12px; top: -6px; height: 1px; background: var(--linha); }
+.mi-adm.on::before { left: -14px; right: auto; top: 10px; bottom: 10px; height: auto; width: 3px; border-radius: 0 3px 3px 0; background: var(--ambar); }
+/* o ADM */
+.adm-sub { max-width: 70ch; margin-top: 6px; }
+.adm-kpis .kpi { cursor: default; }
+.adm-kpis .kpi:hover { transform: none; }
+.adm-kpis .kpi b { font-size: 34px; }
+.adm-lista { display: flex; flex-direction: column; gap: 12px; }
+.adm-card { display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(0, 1.4fr) auto; gap: 16px 20px; align-items: center; padding: 18px 20px; border-radius: 20px; background: var(--sup); border: 1px solid var(--linha); }
+.adm-card.adm-verm { border-color: color-mix(in srgb, var(--vermelho) 45%, transparent); }
+.adm-card.adm-ambar { border-color: var(--ambar-borda); }
+.adm-card.adm-avisou { border-color: var(--azul-borda); }
+.adm-c1 { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.adm-quem { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.adm-quem b { font: 700 17px/1.25 var(--f-titulo); letter-spacing: -.01em; }
+.adm-c2 { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.adm-val { font: 700 24px/1 var(--f-titulo); letter-spacing: -.02em; }
+.adm-val small { font: 500 13px var(--f-texto); color: var(--dim); margin-left: 4px; }
+.adm-app { width: fit-content; font-size: 12.5px; font-weight: 700; color: var(--ambar); padding: 5px 10px; border-radius: 8px 8px 8px 2px; background: var(--ambar-suave); border: 0; }
+.adm-semapp { color: var(--dim); background: var(--sup3); cursor: pointer; }
+.adm-c3 { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.adm-aviso { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 12px 14px; border-radius: 14px; background: var(--azul-suave); box-shadow: inset 0 0 0 1px var(--azul-borda); font-size: 13.5px; color: var(--dim); }
+.adm-aviso b { color: var(--azul); }
+.adm-linkcel { display: flex; flex-direction: column; gap: 3px; padding: 13px 15px; border-radius: var(--canto-p); background: var(--sup); border: 1px solid var(--ambar-borda); color: var(--texto); }
+.adm-linkcel b { font: 700 17px/1.2 var(--f-titulo); }
+/* as janelas */
+.adm-modal { width: min(640px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--fundo); border: 1px solid var(--linha2); border-radius: 22px 22px 22px 6px; box-shadow: var(--sombra); overflow: hidden; }
+.adm-mcab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--linha); }
+.adm-mcab h2 { margin: 0; font: 700 19px/1.2 var(--f-titulo); }
+.adm-mcorpo { padding: 16px 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.adm-mpe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid var(--linha); }
+.adm-form { display: flex; flex-direction: column; gap: 7px; }
+.adm-form label { margin-top: 6px; }
+.adm-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adm-2 > div { display: flex; flex-direction: column; gap: 7px; }
+.adm-check { display: flex !important; align-items: center; gap: 9px; min-height: 44px; margin-top: 28px !important; font-weight: 600; cursor: pointer; }
+.adm-check input { width: 18px; height: 18px; accent-color: var(--ambar); }
+.adm-txt { font-size: 13.5px; line-height: 1.5; resize: vertical; }
+#adm-msg { color: var(--vermelho); min-height: 18px; }
+@media (max-width: 1100px) {
+  .adm-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .adm-c3 { grid-column: 1 / -1; justify-content: flex-start; }
+  .as-tela { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .so-cel { display: flex !important; }
+  .as-cel-wrap { flex-direction: column; }
+  .as-faixa { grid-template-columns: minmax(0, 1fr); }
+  .as-faixa .btn { grid-row: auto; grid-column: auto; width: fit-content; }
+  .as-cartao, .as-pagar { padding: 18px 16px; }
+  .as-valor { font-size: 38px; }
+  .as-pix { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .adm-card { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .adm-c3 .btn { flex: 1 1 auto; }
+  .adm-kpis .kpi b { font-size: 28px; }
+  .adm-2 { grid-template-columns: minmax(0, 1fr); }
+  .adm-check { margin-top: 0 !important; }
+  .modal { align-items: flex-end; padding: 0; }
+  .adm-modal { width: 100%; max-height: 92dvh; border-radius: 22px 22px 0 0; }
+}
+
+/* ---------- ADM da Milla: a página própria (adm.html) e os custos de IA (custos.js) ---------- */
+.ap-links { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linha); }
+.ap-links .conta-rot { padding: 0 12px 6px; }
+.ap-links .mi { min-height: 38px; font-size: 13.5px; }
+.cu-barras { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; }
+.cu-barra { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) minmax(130px, auto); gap: 14px; align-items: center; }
+.cu-nome { font-weight: 600; font-size: 14.5px; min-width: 0; }
+.cu-nome small { display: block; font-weight: 500; font-size: 12px; color: var(--fraco); }
+.cu-trilho { height: 12px; border-radius: 4px; background: var(--sup3); overflow: hidden; }
+.cu-trilho i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ambar); }
+.cu-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.cu-val b { font: 700 17px/1.2 var(--f-titulo); }
+.cu-val small { font-size: 12px; color: var(--dim); }
+.cu-tab { overflow-x: auto; }
+.cu-tab table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 14px; }
+.cu-tab th, .cu-tab td { padding: 11px 16px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--linha); }
+.cu-tab th:first-child { text-align: left; }
+.cu-tab thead th { font: 500 11px/1.3 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fraco); }
+.cu-tab tbody th { font-weight: 600; color: var(--texto); }
+.cu-tab tbody tr:last-child th, .cu-tab tbody tr:last-child td { border-bottom: 0; }
+.cu-tab .num { font-variant-numeric: tabular-nums; }
+.cu-pos { color: var(--verde); font-weight: 700; }
+.cu-neg { color: var(--vermelho); font-weight: 700; }
+.cu-sel { color: var(--ambar); font-weight: 700; }
+.cu-nota { max-width: 80ch; }
+@media (max-width: 760px) {
+  .cu-barras { padding: 16px; }
+  .cu-barra { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .cu-trilho { grid-column: 1 / -1; grid-row: 2; }
+  .cu-val { grid-row: 1; grid-column: 2; }
+}
+
+/* ---------- TESTE AO VIVO (16/11/2026): o CRM de verdade com a conversa de quem testa (teste.js) ---------- */
+.teste-faixa {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "vivo vivo" "texto acoes"; align-items: center; gap: 10px 16px;
+  padding: 14px 18px; border-radius: 18px 18px 18px 5px; border: 1px solid var(--ambar-borda);
+  background: linear-gradient(135deg, rgba(255, 181, 46, .14), rgba(255, 181, 46, .04) 60%), var(--sup);
+}
+/* com o QR (computador): o QR à esquerda, o texto no meio, os botões à direita; em tela média, os botões descem */
+.teste-faixa:has(.teste-qr) { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "qr vivo vivo" "qr texto acoes"; }
+.teste-faixa .teste-vivo { grid-area: vivo; }
+.teste-faixa > p { grid-area: texto; }
+.teste-faixa .teste-acoes { grid-area: acoes; }
+@media (max-width: 1240px) {
+  .teste-faixa { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vivo" "texto" "acoes"; }
+  .teste-faixa:has(.teste-qr) { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "qr vivo" "qr texto" "qr acoes"; align-items: start; }
+  .teste-faixa .teste-acoes { justify-content: flex-start; }
+}
+.teste-faixa .teste-qr { grid-area: qr; align-self: center; width: 96px; height: 96px; padding: 7px; border-radius: 12px; background: var(--texto); }
+.teste-faixa .teste-qr svg { display: block; width: 100%; height: 100%; }
+.teste-faixa .teste-qr svg path, .teste-faixa .teste-qr svg rect[fill="black"], .teste-faixa .teste-qr svg rect:not([fill="white"]) { fill: var(--noite); }
+.teste-vivo { display: inline-flex; align-items: center; gap: 8px; font: 500 11.5px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ambar); }
+.teste-vivo i { width: 8px; height: 8px; border-radius: 2px 2px 2px .5px; background: var(--ambar); box-shadow: 0 0 12px var(--ambar); animation: teste-pisca 1.6s ease-in-out infinite; }
+@keyframes teste-pisca { 50% { opacity: .35; } }
+.teste-faixa p { margin: 0; font-size: 14.5px; color: var(--dim); line-height: 1.45; }
+.teste-faixa p b { color: var(--texto); }
+.teste-faixa .teste-cod { font: 500 16px/1 var(--f-mono); letter-spacing: .1em; color: var(--ambar); white-space: nowrap; }
+.teste-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.teste-acoes .btn { white-space: nowrap; }
+.teste-msg { min-height: 20px; color: var(--vermelho); }
+/* a conversa de quem testa, no topo da lista */
+.wz-item.voce { background: var(--ambar-suave); box-shadow: inset 3px 0 0 var(--ambar); }
+.wz-item.voce.on { background: rgba(255, 181, 46, .2); }
+/* no celular: a barra de voltar ao WhatsApp, acima do menu de baixo */
+.teste-volta { display: none; }
+@media (max-width: 760px) {
+  .teste-faixa, .teste-faixa:has(.teste-qr) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vivo" "texto" "acoes"; padding: 12px 14px; gap: 8px; }
+  .teste-faixa .teste-qr { display: none; }
+  .teste-acoes { justify-content: flex-start; }
+  .teste-faixa p { font-size: 13.5px; }
+  .teste-volta {
+    position: fixed; z-index: 37; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 0 16px; border-radius: 14px 14px 14px 4px; background: var(--wa); color: #06210f;
+    font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .8);
+  }
+  .teste-volta:hover { color: #06210f; }
+  .teste-volta svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .teste-volta b { padding: 2px 8px; border-radius: 8px 8px 8px 2px; background: #06210f; color: var(--wa); font-size: 12.5px; }
+  body.modo-teste .meio { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  body.modo-teste .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+  body.modo-teste .wz.com-conversa { height: calc(100dvh - 300px - env(safe-area-inset-bottom, 0px)); min-height: 340px; }
+}
+/* quem chega sem teste (16/11, noite): o cadastro abre por cima do CRM */
+.teste-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+  background: rgba(7, 12, 18, .74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.teste-modal[hidden] { display: none; }
+.teste-caixa { position: relative; max-height: none; margin: auto; }
+.teste-caixa h2 { font-size: 25px; margin: 2px 0 4px; }
+.teste-caixa .olho { color: var(--ambar); }
+.teste-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--dim); font-size: 26px; line-height: 1; cursor: pointer; }
+.teste-x:hover { background: var(--sup2, rgba(246, 243, 236, .06)); color: var(--texto); }
+.teste-armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.teste-aceite { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; font-size: 13.5px; color: var(--dim); line-height: 1.4; cursor: pointer; }
+.teste-aceite input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ambar); }
+.teste-caixa .btn-g svg { width: 19px; height: 19px; }
+@media (max-width: 760px) {
+  button.teste-volta { width: auto; border: 0; font-family: inherit; cursor: pointer; }
+  .teste-modal { align-items: flex-start; padding: 12px; }
+  .teste-caixa { padding: 26px 20px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teste-vivo i { animation: none; }
+}
+
+/* ---------- CRÉDITOS DO MÊS (creditos.js) e o lucro por cliente no ADM (custos.js) · 20/11/2026 ---------- */
+.cr-trilho { display: block; height: 8px; border-radius: 4px; background: var(--sup3); overflow: hidden; }
+.cr-trilho i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--sc, var(--ambar)); }
+.cr-trilho.grande { height: 14px; border-radius: 6px; }
+.cr-lado { margin: -6px 2px 14px; padding: 11px 14px; border-radius: var(--canto-p); background: var(--sup); box-shadow: inset 0 0 0 1px var(--linha2); display: flex; flex-direction: column; gap: 5px; color: var(--texto); }
+.cr-lado:hover, .cr-lado.on { color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--sc); }
+.cr-lado b { font: 700 16px/1.2 var(--f-titulo); }
+.cr-lado b small, .cr-cartao b small { font: 500 12.5px var(--f-texto); color: var(--dim); }
+.cr-lado > small { font-size: 12px; color: var(--dim); }
+.cr-cartao { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 16px 18px; border-radius: var(--canto); background: var(--sup); box-shadow: inset 0 0 0 1px var(--linha2); color: var(--texto); }
+.cr-cartao:hover { color: var(--texto); box-shadow: inset 0 0 0 1.5px var(--sc); }
+.cr-cartao .cr-c1 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-cartao b { font: 700 22px/1.15 var(--f-titulo); }
+.cr-cartao .cr-trilho { grid-column: 1 / -1; }
+.cr-cartao > .btn { grid-row: 1; grid-column: 2; }
+.cr-cartao > .sm { grid-column: 1 / -1; }
+.cr-tela { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; }
+.cr-prev { margin: 0; font-size: 16px; line-height: 1.5; color: var(--texto); }
+.cr-h2 { margin-top: 6px !important; }
+.cr-amais { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--vermelho-suave); }
+.cr-amais b { font: 700 17px/1.3 var(--f-titulo); }
+.cr-hist { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; height: 170px; }
+.cr-hm { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.cr-hm-n { font-size: 11.5px; color: var(--dim); }
+.cr-hm-col { position: relative; flex: 1; width: 100%; max-width: 44px; display: flex; align-items: flex-end; }
+.cr-hm-col i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--azul); }
+.cr-hm-col i.passou { background: var(--vermelho); }
+.cr-hm-col em { position: absolute; left: -4px; right: -4px; height: 2px; background: var(--ambar); border-radius: 1px; }
+.cr-hm-m { font: 500 11px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fraco); }
+/* ADM: créditos e lucro por imobiliária */
+.lu-lista { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; }
+.lu-card { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr); gap: 16px 22px; padding: 16px 18px; border-radius: 16px; background: var(--sup2); border: 1px solid var(--linha); }
+.lu-quem b { font: 700 17px/1.25 var(--f-titulo); display: block; }
+.lu-lucro { font: 700 30px/1.1 var(--f-titulo); letter-spacing: -.02em; margin-top: 8px; }
+.lu-lucro.neg { color: var(--vermelho); }
+.lu-lucro.pos { color: var(--verde); }
+.lu-contas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 22px; margin: 0; align-content: start; }
+.lu-contas div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--linha); padding: 6px 0; font-size: 13.5px; }
+.lu-contas dt { color: var(--dim); }
+.lu-contas dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.lu-barra { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.lu-barra .cr-trilho { height: 12px; }
+.lu-nota { grid-column: 1 / -1; font-size: 13px; color: var(--dim); }
+.lu-nota b { color: var(--texto); }
+/* 24/11: os créditos da Milla (pessoas atendidas) */
+.cr-tela .as-valor small { display: block; margin: 6px 0 0; font: 500 13.5px/1.4 var(--f-texto); color: var(--dim); }
+.cr-dias { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 6px; }
+.cr-dia { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.cr-dia i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--azul); }
+.cr-dia.hoje i { background: var(--ambar); }
+.cr-dias-eixo { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--fraco); }
+.cr-meses { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cr-meses th { text-align: left; font: 500 11px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fraco); padding: 0 0 8px; }
+.cr-meses td { padding: 8px 0; border-top: 1px solid var(--linha); color: var(--texto); }
+.cr-meses th:not(:first-child), .cr-meses td:not(:first-child) { text-align: right; }
+.cr-regras { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+.cr-movs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cr-movs li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--linha); font-size: 14px; color: var(--texto); }
+.cr-movs li small { color: var(--dim); }
+.cr-movs li b { font: 700 15px var(--f-titulo); }
+.cr-recarga { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--sup2); border: 1px solid var(--linha); }
+.cr-estudio { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; border-top: 1px dashed var(--linha2); }
+.cr-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; }
+.cr-campos label { display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 760px) { .cr-movs li { grid-template-columns: 46px minmax(0, 1fr) auto; } .cr-movs li > span:last-child { grid-column: 2 / -1; } .cr-dias { gap: 2px; } }
+@media (max-width: 1100px) { .cr-tela { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .cr-cartao { padding: 14px 15px; }
+  .cr-cartao b { font-size: 19px; }
+  .cr-hist { height: 140px; gap: 6px; }
+  .lu-lista { padding: 16px; }
+  .lu-card { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+}
+
+/* ---------- COMO ESTÁ SENDO GASTO (custos.js, 20/11/2026) ---------- */
+.ga-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 18px 20px 6px; }
+.ga-card { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--linha); min-width: 0; }
+.ga-card b { font: 700 24px/1.15 var(--f-titulo); letter-spacing: -.02em; }
+.ga-mod { display: flex; flex-direction: column; gap: 8px; padding: 14px 20px 6px; }
+.ga-mod-barra { display: flex; gap: 2px; height: 14px; border-radius: 6px; overflow: hidden; background: var(--sup3); }
+.ga-mod-barra i { display: block; height: 100%; }
+.ga-mod-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--dim); }
+.ga-mod-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.ga-mod-leg b { color: var(--texto); }
+.ga-mod-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.ga-m0 { background: var(--ambar); } .ga-m1 { background: var(--azul); } .ga-m2 { background: var(--verde); } .ga-m3 { background: var(--vermelho); }
+.ga-tab td:nth-child(6) { text-align: left; white-space: normal; min-width: 150px; font-size: 13px; color: var(--dim); }
+.cu-tab th small { display: block; font-weight: 500; font-size: 11.5px; color: var(--fraco); }
+.cu-fora th, .cu-fora td { opacity: .6; }
+.ga-nota { padding: 4px 20px 18px; max-width: 90ch; }
+@media (max-width: 1100px) { .ga-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .ga-cards { padding: 16px 16px 4px; gap: 10px; } .ga-card b { font-size: 20px; } .ga-mod, .ga-nota { padding-left: 16px; padding-right: 16px; } }
+
+/* ---------- IA DA MILLA (ia.js, 23/11/2026): a IA na conta da imobiliária ---------- */
+.ia-tela .as-valor.ia-mono { font: 600 26px/1.2 var(--f-mono); letter-spacing: 0; overflow-wrap: anywhere; }
+.ia-tela .as-valor.ia-mono small, .ia-tela .as-valor small { display: block; margin: 6px 0 0; font: 500 13.5px/1.4 var(--f-texto); color: var(--dim); }
+.ia-alerta { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--vermelho-suave); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vermelho) 45%, transparent); }
+.ia-alerta b { font-size: 15px; line-height: 1.4; color: var(--texto); }
+.ia-alerta span { font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+.ia-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ia-tela .as-valor.ia-sem { font-size: 30px; letter-spacing: -.02em; line-height: 1.15; }
+.ia-tela .as-pagar > .btn { align-self: flex-start; }
+.ia-tirar { color: var(--vermelho); }
+.ia-tirar:hover { color: var(--vermelho); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vermelho) 55%, transparent); background: var(--vermelho-suave); }
+.ia-form { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--linha); }
+.ia-mono { font-family: var(--f-mono); }
+.ia-passos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--texto); }
+.ia-passos a { color: var(--ambar); }
+#ia-msg:empty { display: none; }
+#ia-msg[data-cor="verde"] { color: var(--verde); }
+#ia-msg[data-cor="verm"] { color: var(--vermelho); }
+#ia-msg[data-cor="ambar"] { color: var(--ambar); }
+@media (max-width: 760px) { .ia-tela .as-valor.ia-mono { font-size: 21px; } }
+
+/* ---------- PLANO E PAGAMENTO (pagamento.js, 27/11/2026): a mensalidade no cartão e o medidor da IA ---------- */
+.pg-msg { font-size: 15px; font-weight: 600; margin-top: -8px; }
+#pg-msg:empty { display: none; }
+#pg-msg[data-cor="verde"] { color: var(--verde); }
+#pg-msg[data-cor="verm"] { color: var(--vermelho); }
+#pg-msg[data-cor="ambar"] { color: var(--ambar); }
+.pg-teste { padding: 12px 16px; border: 1.5px dashed var(--ambar-borda); border-radius: 14px; color: var(--ambar); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.pg-alerta { color: var(--vermelho); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.pg-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.pg-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ambar); }
+.pg-lnk { appearance: none; background: none; border: 0; min-height: 36px; padding: 0 6px; font-size: 13px; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.pg-lnk:hover { color: var(--texto); }
+.pg-lnk:disabled { opacity: .55; cursor: default; }
+.pg-auto { gap: 8px; }
+.pg-auto select.inp { width: 100%; }
+.pg-lado .cr-trilho { height: 5px; margin: 5px 0 3px; }
+/* Créditos de IA (30/11/2026): como o cartão da proposta da Yalla — o saldo, a pílula, a barrinha, uma frase, dois botões */
+.pg-ia { gap: 14px; }
+.pg-ia > .as-pill { margin-top: -4px; }
+.pg-ia-txt { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--texto); }
+.pg-ia-bts { gap: 10px; }
+.pg-ia-bts .btn { min-height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 700; }
+.pg-ia-bts .btn-navy { box-shadow: 0 0 0 4px var(--ambar-suave); }
+.pg-ia-bts .btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.pg-ia-bts .btn[aria-expanded="true"].btn-line { box-shadow: inset 0 0 0 1.5px var(--ambar-borda); background: var(--ambar-suave); }
+.pg-barra { display: flex; flex-direction: column; gap: 2px; }
+.pg-estado { color: var(--sc); font-weight: 700; }
+.pg-painel { gap: 10px; padding: 14px 16px; }
+.pg-painel > b { font-size: 15px; }
+.pg-movs summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--dim); }
+.pg-movs summary:hover { color: var(--texto); }
+.as-cel-wrap { gap: 8px; }
+
+/* ---------- CONEXÕES (conexoes.js, 02/12/2026): o WhatsApp e o Instagram da imobiliária ---------- */
+.cx-intro { max-width: 80ch; margin: -4px 0 16px; line-height: 1.55; }
+.cx-tela { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cx-cartao .as-valor { font: 700 26px/1.2 var(--f-titulo); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.cx-cartao .as-valor small { display: block; margin: 6px 0 0; font: 500 13.5px/1.45 var(--f-texto); color: var(--dim); letter-spacing: 0; }
+.cx-link { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--sup2); border: 1px solid var(--linha); }
+.cx-link .inp { font-size: 13px; }
+.cx-precisa { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+#cx-msg { margin-top: 14px; }
+#cx-msg:empty { display: none; }
+#cx-msg[data-cor="verde"] { color: var(--verde); }
+#cx-msg[data-cor="verm"] { color: var(--vermelho); }
+@media (max-width: 1100px) { .cx-tela { grid-template-columns: minmax(0, 1fr); } }
